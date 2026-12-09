@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Aged antique parchment scroll styling */
+.parchment-sheet {
+  background-color: #f3e3be;
+  background-image:
+    radial-gradient(ellipse at 20% 15%, rgba(255, 250, 232, 0.72), transparent 58%),
+    radial-gradient(ellipse at 85% 85%, rgba(161, 98, 39, 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(120, 66, 20, 0.24) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 66, 20, 0.03) 0px,
+      rgba(120, 66, 20, 0.03) 1px,
+      transparent 1px,
+      transparent 28px
+    );
+}
+
+.parchment-roller {
+  background: linear-gradient(
+    180deg,
+    #f6e7c4 0%,
+    #e2c68e 35%,
+    #c69f5c 72%,
+    #8c622b 100%
+  );
+}
+
+.wax-seal {
+  background: radial-gradient(circle at 32% 30%, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 228, 228, 0.45),
+    inset 0 -2px 4px rgba(69, 10, 10, 0.7),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* Subtle custom scrollbars inside modal */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(185, 28, 28, 0.45);
+}

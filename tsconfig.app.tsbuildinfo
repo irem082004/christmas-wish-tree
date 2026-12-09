@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/christmastree.tsx","./src/components/ornamentmodel.tsx","./src/components/ornamentslayer.tsx","./src/components/treescene.tsx","./src/components/wishmodal.tsx","./src/lib/supabase.ts","./src/types/ornament.ts","./src/utils/ornamentgeometries.ts","./src/utils/treeslots.ts"],"version":"5.9.3"}
