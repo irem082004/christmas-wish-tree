@@ -29,6 +29,19 @@ export interface PublicOrnament {
   created_at: string;
 }
 
+/**
+ * Private wish record returned exclusively to the authenticated owner
+ * via RLS-protected `public.wishes` query matching their verified email.
+ */
+export interface OwnedWish extends PublicOrnament {
+  wish_text: string;
+  font_style: FontStyleId;
+  photo_url: string | null;
+  owner_email: string;
+  unlock_at: string | null;
+  is_notified: boolean;
+}
+
 export interface WishSubmissionInput {
   wishText: string;
   fontStyle: FontStyleId;
@@ -183,12 +196,20 @@ export const FONT_STYLES: FontStyleOption[] = [
 ];
 
 const VALID_ORNAMENT_TYPES = new Set<OrnamentType>(ORNAMENT_TYPES.map((o) => o.id));
+const VALID_FONT_STYLES = new Set<FontStyleId>(FONT_STYLES.map((f) => f.id));
 
 export function normalizeOrnamentType(raw: unknown): OrnamentType {
   if (typeof raw === 'string' && VALID_ORNAMENT_TYPES.has(raw as OrnamentType)) {
     return raw as OrnamentType;
   }
   return 'bauble';
+}
+
+export function normalizeFontStyle(raw: unknown): FontStyleId {
+  if (typeof raw === 'string' && VALID_FONT_STYLES.has(raw as FontStyleId)) {
+    return raw as FontStyleId;
+  }
+  return 'calligraphy';
 }
 
 export function resolveOrnamentPalette(colorKeyOrHex: string): OrnamentPaletteOption {

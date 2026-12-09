@@ -4,6 +4,7 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { ChristmasTree } from './ChristmasTree';
+import { ChristmasVillage } from './ChristmasVillage';
 import { OrnamentsLayer } from './OrnamentsLayer';
 import type { PublicOrnament } from '../types/ornament';
 import { getCameraFocusForSlot } from '../utils/treeSlots';
@@ -222,6 +223,7 @@ interface TreeSceneProps {
   ornaments: PublicOrnament[];
   animatingIds: Set<string>;
   selectedOrnament: PublicOrnament | null;
+  ownedSlotIndices: Set<number>;
   onSelectOrnament: (ornament: PublicOrnament | null) => void;
   focusRequest: { slotIndex: number; nonce: number } | null;
   resetNonce: number;
@@ -233,6 +235,7 @@ export function TreeScene({
   ornaments,
   animatingIds,
   selectedOrnament,
+  ownedSlotIndices,
   onSelectOrnament,
   focusRequest,
   resetNonce,
@@ -259,26 +262,26 @@ export function TreeScene({
         }}
         onPointerMissed={() => onSelectOrnament(null)}
       >
-        {/* Subtle winter twilight atmospheric fog blending seamlessly into the horizon */}
-        <fog attach="fog" args={['#071d19', 18, 42]} />
+        {/* Subtle winter twilight atmospheric fog framing the village square and distant hills */}
+        <fog attach="fog" args={['#071d19', 26, 62]} />
 
         {/* Classic Winter-Lit PBR Lighting Rig */}
-        <ambientLight intensity={0.42} color="#dcecf7" />
-        <hemisphereLight args={['#dbeafe', '#1c3a2f', 0.65]} />
+        <ambientLight intensity={0.44} color="#dcecf7" />
+        <hemisphereLight args={['#dbeafe', '#1c3a2f', 0.68]} />
 
         {/* Crisp winter moonlight key light */}
         <directionalLight
-          position={[8, 14, 10]}
+          position={[10, 16, 12]}
           intensity={1.55}
           color="#f8fafc"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-camera-near={2}
-          shadow-camera-far={34}
-          shadow-camera-left={-7}
-          shadow-camera-right={7}
-          shadow-camera-top={12}
-          shadow-camera-bottom={-2}
+          shadow-camera-far={48}
+          shadow-camera-left={-15}
+          shadow-camera-right={15}
+          shadow-camera-top={16}
+          shadow-camera-bottom={-14}
           shadow-bias={-0.0005}
         />
 
@@ -326,10 +329,12 @@ export function TreeScene({
 
         <Suspense fallback={null}>
           <ChristmasTree />
+          <ChristmasVillage />
           <OrnamentsLayer
             ornaments={ornaments}
             animatingIds={animatingIds}
             selectedOrnament={selectedOrnament}
+            ownedSlotIndices={ownedSlotIndices}
             onSelectOrnament={onSelectOrnament}
           />
           <Snowfall count={780} />

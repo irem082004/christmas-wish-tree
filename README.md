@@ -14,6 +14,16 @@ An interactive 360° real-time 3D Christmas Wish Tree built with **React (Vite)*
   - Reads existing ornaments exclusively from the `public_ornaments` Supabase view (`id`, `ornament_type`, `ornament_color`, `slot_index`, `created_at`). `wish_text` and `photo_url` are never fetched or exposed.
   - Subscribes to `INSERT` events on `wishes` via Supabase Realtime (`postgres_changes`), strips all private fields immediately, and animates new ornaments onto every connected user's tree with a swinging spring drop and golden sparkle burst.
 
+## Digital Time Capsule & Edge Function Deployment
+
+1. **Apply Updated Schema & RLS:** Run [`supabase/schema.sql`](supabase/schema.sql) to add `owner_email`, `unlock_at`, `is_notified`, owner-scoped `SELECT` RLS on `public.wishes`, and owner-scoped `SELECT` RLS on `wish-photos`.
+2. **Deploy the Daily Delivery Edge Function:**
+   ```bash
+   supabase functions deploy deliver-time-capsules --no-verify-jwt
+   supabase secrets set RESEND_API_KEY=re_xxx RESEND_FROM_EMAIL="Christmas Wish Tree <wishes@yourdomain.com>" PUBLIC_APP_URL="https://yourdomain.com" CRON_SECRET="your-random-secret"
+   ```
+3. **Schedule Daily Delivery:** Enable `pg_cron` and `pg_net` in Supabase and run the commented `cron.schedule(...)` snippet at the bottom of [`supabase/schema.sql`](supabase/schema.sql).
+
 ## Setup
 
 1. **Environment Variables** — ensure `.env` contains your Supabase project base URL and anon key:

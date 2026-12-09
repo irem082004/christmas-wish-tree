@@ -348,19 +348,21 @@ function FairyLights() {
  */
 function WinterTreeBase() {
   const snowGroundGeo = useMemo(() => {
-    const geo = new THREE.CircleGeometry(34, 72);
+    const geo = new THREE.CircleGeometry(52, 84);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const dist = Math.hypot(x, z);
-      // Keep the clearing directly beneath the tree skirt flat, with gentle snowdrifts farther out
-      const driftWeight = THREE.MathUtils.smoothstep(dist, 3.2, 11.5);
+      // Keep the entire Village Square flat so cottages, sleigh, lampposts & characters sit flush on snow,
+      // then gently rise into soft snowy hills framing the background pine forest.
+      const hillWeight = THREE.MathUtils.smoothstep(dist, 13.8, 25.0);
       const drift =
-        (Math.sin(x * 0.28) * Math.cos(z * 0.24) * 0.35 +
-          Math.sin(x * 0.62 + z * 0.41) * 0.14) *
-        driftWeight;
+        (Math.sin(x * 0.22) * Math.cos(z * 0.2) * 0.65 +
+          Math.sin(x * 0.48 + z * 0.36) * 0.25 +
+          0.35) *
+        hillWeight;
       pos.setY(i, drift);
     }
     geo.computeVertexNormals();

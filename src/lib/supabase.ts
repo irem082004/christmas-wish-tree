@@ -1,6 +1,13 @@
-import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import {
+  createClient,
+  type RealtimeChannel,
+  type SupabaseClient,
+  type User,
+} from '@supabase/supabase-js';
+import {
+  normalizeFontStyle,
   normalizeOrnamentType,
+  type OwnedWish,
   type PublicOrnament,
   type WishSubmissionInput,
 } from '../types/ornament';
@@ -269,4 +276,181 @@ export function subscribeToOrnamentInserts(
   return () => {
     void supabase.removeChannel(channel);
   };
+}
+
+export interface SealTimeCapsuleInput {
+  slotIndex: number;
+  email: string;
+  unlockAt: string;
+}
+
+/**
+ * Seals a newly hung wish as a Digital Time Capsule via the `seal_wish` Postgres RPC
+ * (avoiding direct UPDATE RLS errors), then triggers a Magic Link email via Supabase Auth OTP.
+ */
+export async function sealWishTimeCapsule({
+  slotIndex,
+  email,
+  unlockAt,
+}: SealTimeCapsuleInput): Promise<void> {
+  if (!supabase) {
+    throw new Error('Supabase is not configured. Please check your .env file.');
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  const unlockDate = new Date(unlockAt);
+  if (Number.isNaN(unlockDate.getTime())) {
+    throw new Error('Please choose a valid future unlock date.');
+  }
+
+  const { error: rpcError } = await supabase.rpc('seal_wish', {
+    p_slot_index: slotIndex,
+    p_owner_email: normalizedEmail,
+    p_unlock_at: unlockDate.toISOString(),
+  });
+
+  if (rpcError) {
+    throw new Error(`Could not save your reminder: ${rpcError.message}`);
+  }
+
+  const { error: otpError } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      emailRedirectTo: window.location.origin,
+    },
+  });
+
+  if (otpError) {
+    throw new Error(
+      `Your reminder date was saved, but sending the email link failed: ${otpError.message}`
+    );
+  }
+}
+
+/**
+ * Sends a passwordless Magic Link so an ornament owner can sign in and locate their wish.
+ */
+export async function sendFindMyWishMagicLink(email: string): Promise<void> {
+  if (!supabase) {
+    throw new Error('Supabase is not configured. Please check your .env file.');
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      emailRedirectTo: window.location.origin,
+    },
+  });
+
+  if (error) {
+    throw new Error(`Unable to send Magic Link: ${error.message}`);
+  }
+}
+
+export async function getAuthenticatedUser(): Promise<User | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.getUser();
+  if (error) return null;
+  return data.user ?? null;
+}
+
+export async function signOutOwner(): Promise<void> {
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+/**
+ * Fetches ONLY the authenticated owner's own wishes from `public.wishes`.
+ * Protected server-side by RLS so authenticated users can only ever read rows
+ * matching their own verified email address.
+ */
+export async function fetchOwnedWishes(userEmail: string): Promise<OwnedWish[]> {
+  if (!supabase) return [];
+  const normalizedEmail = userEmail.trim().toLowerCase();
+  if (!normalizedEmail) return [];
+
+  let { data, error } = await supabase
+    .from('wishes')
+    .select(
+      'id, wish_text, font_style, photo_url, ornament_type, ornament_color, slot_index, owner_email, unlock_at, is_notified, created_at'
+    )
+    .ilike('owner_email', normalizedEmail)
+    .order('created_at', { ascending: false });
+
+  // Compatibility fallback if remote schema does not define `font_style`
+  if (error && (error.code === '42703' || error.code === 'PGRST204' || /font_style/i.test(error.message))) {
+    const fallbackRes = await supabase
+      .from('wishes')
+      .select(
+        'id, wish_text, photo_url, ornament_type, ornament_color, slot_index, owner_email, unlock_at, is_notified, created_at'
+      )
+      .ilike('owner_email', normalizedEmail)
+      .order('created_at', { ascending: false });
+    data = fallbackRes.data as typeof data;
+    error = fallbackRes.error;
+  }
+
+  if (error) {
+    throw new Error(`Could not retrieve your wishes: ${error.message}`);
+  }
+
+  const owned: OwnedWish[] = [];
+  for (const raw of (data ?? []) as Record<string, unknown>[]) {
+    const slotNum = Number(raw.slot_index);
+    if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > TOTAL_ORNAMENT_SLOTS) continue;
+
+    owned.push({
+      id: String(raw.id ?? `owned-${slotNum}`),
+      ornament_type: normalizeOrnamentType(raw.ornament_type),
+      ornament_color: typeof raw.ornament_color === 'string' ? raw.ornament_color : 'crimson_red',
+      slot_index: slotNum,
+      created_at:
+        typeof raw.created_at === 'string' && raw.created_at
+          ? raw.created_at
+          : new Date().toISOString(),
+      wish_text: typeof raw.wish_text === 'string' ? raw.wish_text : '',
+      font_style: normalizeFontStyle(raw.font_style),
+      photo_url: typeof raw.photo_url === 'string' && raw.photo_url ? raw.photo_url : null,
+      owner_email:
+        typeof raw.owner_email === 'string' ? raw.owner_email : normalizedEmail,
+      unlock_at: typeof raw.unlock_at === 'string' && raw.unlock_at ? raw.unlock_at : null,
+      is_notified: Boolean(raw.is_notified),
+    });
+  }
+
+  return owned;
+}
+
+/**
+ * Generates a short-lived signed URL (default 5 minutes) for the owner's private photo
+ * stored in the `wish-photos` Supabase Storage bucket.
+ */
+export async function createSignedWishPhotoUrl(
+  photoPath: string,
+  expiresInSeconds = 300
+): Promise<string | null> {
+  if (!supabase || !photoPath) return null;
+
+  // If photo_url is already an absolute URL, return it safely
+  if (/^https?:\/\//i.test(photoPath)) {
+    return photoPath;
+  }
+
+  const { data, error } = await supabase.storage
+    .from('wish-photos')
+    .createSignedUrl(photoPath, expiresInSeconds);
+
+  if (error || !data?.signedUrl) {
+    return null;
+  }
+  return data.signedUrl;
 }

@@ -401,21 +401,105 @@ function SelectionShimmer({ ornament }: { ornament: PublicOrnament }) {
   );
 }
 
+/**
+ * Soft pulsing golden halo & expanding beacon ring highlighting the logged-in
+ * owner's own ornament(s) on the 360° Christmas tree.
+ */
+function OwnerGoldenBeacon({ slotIndex }: { slotIndex: number }) {
+  const innerRingRef = useRef<THREE.Mesh>(null);
+  const pulseRingRef = useRef<THREE.Mesh>(null);
+  const diamondRef = useRef<THREE.Mesh>(null);
+  const slot = useMemo(() => getTreeSlot(slotIndex), [slotIndex]);
+
+  useFrame(({ clock, camera }) => {
+    const t = clock.getElapsedTime();
+
+    if (innerRingRef.current) {
+      innerRingRef.current.lookAt(camera.position);
+      const breathe = 1 + Math.sin(t * 2.8) * 0.1;
+      innerRingRef.current.scale.setScalar(breathe);
+    }
+
+    if (pulseRingRef.current) {
+      pulseRingRef.current.lookAt(camera.position);
+      const cycle = (t * 0.55) % 1;
+      const expand = 1.0 + cycle * 1.45;
+      pulseRingRef.current.scale.setScalar(expand);
+      const mat = pulseRingRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = (1 - cycle) * 0.85;
+    }
+
+    if (diamondRef.current) {
+      diamondRef.current.rotation.y = t * 1.8;
+      diamondRef.current.position.y = slot.position[1] + 0.28 + Math.sin(t * 3.1) * 0.035;
+    }
+  });
+
+  return (
+    <group>
+      {/* Core warm golden halo */}
+      <mesh ref={innerRingRef} position={slot.position}>
+        <ringGeometry args={[0.165, 0.215, 40]} />
+        <meshBasicMaterial
+          color="#FEF08A"
+          transparent
+          opacity={0.95}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Expanding golden beacon pulse */}
+      <mesh ref={pulseRingRef} position={slot.position}>
+        <ringGeometry args={[0.19, 0.23, 40]} />
+        <meshBasicMaterial
+          color="#FDE047"
+          transparent
+          opacity={0.75}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Floating golden star-diamond indicator above the owner's branch */}
+      <mesh ref={diamondRef} position={[slot.position[0], slot.position[1] + 0.28, slot.position[2]]}>
+        <octahedronGeometry args={[0.042, 0]} />
+        <meshBasicMaterial color="#FEF08A" toneMapped={false} />
+      </mesh>
+
+      <pointLight
+        position={slot.position}
+        color="#FDE047"
+        intensity={2.4}
+        distance={2.6}
+        decay={2}
+      />
+    </group>
+  );
+}
+
 interface OrnamentsLayerProps {
   ornaments: PublicOrnament[];
   animatingIds: Set<string>;
   selectedOrnament: PublicOrnament | null;
+  ownedSlotIndices: Set<number>;
   onSelectOrnament: (ornament: PublicOrnament | null) => void;
 }
 
 /**
  * Renders all placed ornaments across the 1,000 branch slots using optimized
- * per-type InstancedMeshes, plus spring-animated hero meshes for newly hung ornaments.
+ * per-type InstancedMeshes, plus spring-animated hero meshes for newly hung ornaments
+ * and pulsing golden beacons for the authenticated owner's ornaments.
  */
 export function OrnamentsLayer({
   ornaments,
   animatingIds,
   selectedOrnament,
+  ownedSlotIndices,
   onSelectOrnament,
 }: OrnamentsLayerProps) {
   const [hoveredOrnament, setHoveredOrnament] = useState<PublicOrnament | null>(null);
@@ -444,6 +528,7 @@ export function OrnamentsLayer({
   }, [ornaments, animatingIds]);
 
   const highlighted = hoveredOrnament ?? selectedOrnament;
+  const ownedSlotsArray = useMemo(() => Array.from(ownedSlotIndices), [ownedSlotIndices]);
 
   return (
     <group>
@@ -466,7 +551,13 @@ export function OrnamentsLayer({
         />
       ))}
 
-      {highlighted && <SelectionShimmer ornament={highlighted} />}
+      {ownedSlotsArray.map((slotIndex) => (
+        <OwnerGoldenBeacon key={`beacon-${slotIndex}`} slotIndex={slotIndex} />
+      ))}
+
+      {highlighted && !ownedSlotIndices.has(highlighted.slot_index) && (
+        <SelectionShimmer ornament={highlighted} />
+      )}
     </group>
   );
 }

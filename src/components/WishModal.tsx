@@ -30,6 +30,7 @@ import {
   type WishSubmissionInput,
 } from '../types/ornament';
 import { OrnamentModel } from './OrnamentModel';
+import { PeekingWishHelper } from './HolidayCharacters';
 
 function RotatingPreviewOrnament({
   type,
@@ -274,7 +275,7 @@ export function WishModal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#03120e]/75 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-5 pt-14 sm:pt-16 bg-[#03120e]/75 backdrop-blur-md overflow-y-auto"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -283,55 +284,61 @@ export function WishModal({
           }}
         >
           <motion.div
-            className="relative w-full max-w-3xl my-auto rounded-3xl bg-[#FAFAFA]/95 text-[#1c1917] border border-crimson/25 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-3xl my-auto"
             initial={{ opacity: 0, scale: 0.94, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 14 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Top festive header */}
-            <div className="flex items-center justify-between px-5 sm:px-7 py-4 bg-gradient-to-r from-[#FAFAFA] via-[#fff5f5] to-[#FAFAFA] border-b border-crimson/15">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                  <span
-                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors ${
-                      step === 1
-                        ? 'bg-crimson text-snow shadow-sm'
-                        : 'bg-pine text-snow'
-                    }`}
-                  >
-                    {step === 2 ? <Check className="w-3.5 h-3.5" /> : '1'}
-                  </span>
-                  <span className={step === 1 ? 'text-crimson-dark' : 'text-stone-500'}>
-                    Parchment
-                  </span>
-                  <span className="text-stone-300 mx-1">/</span>
-                  <span
-                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors ${
-                      step === 2
-                        ? 'bg-crimson text-snow shadow-sm'
-                        : 'bg-stone-200 text-stone-500'
-                    }`}
-                  >
-                    2
-                  </span>
-                  <span className={step === 2 ? 'text-crimson-dark' : 'text-stone-500'}>
-                    3D Ornament
-                  </span>
-                </div>
-              </div>
+            {/* Peeking Little Elf & Gingerbread Helper resting on the top-right corner in Step 1 */}
+            {step === 1 && (
+              <PeekingWishHelper className="absolute -top-11 right-9 sm:-top-14 sm:right-14 z-20 w-24 h-16 sm:w-32 sm:h-20" />
+            )}
 
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={onClose}
-                aria-label="Close modal"
-                className="p-2 rounded-full text-stone-500 hover:text-crimson hover:bg-crimson/10 transition-colors disabled:opacity-40"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            <div className="relative storybook-card rounded-3xl text-[#3B2614] overflow-hidden">
+              {/* Top festive storybook header */}
+              <div className="flex items-center justify-between px-5 sm:px-7 py-4 bg-gradient-to-r from-[#FDF7EC] via-[#FBF0DA] to-[#FDF7EC] border-b border-[#D4AF37]/45">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                    <span
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full border border-[#D4AF37]/70 transition-colors ${
+                        step === 1
+                          ? 'bg-crimson text-[#FDF7EC] shadow-sm'
+                          : 'bg-pine text-[#FDF7EC]'
+                      }`}
+                    >
+                      {step === 2 ? <Check className="w-3.5 h-3.5" /> : '1'}
+                    </span>
+                    <span className={step === 1 ? 'text-crimson-dark' : 'text-[#8C6D46]'}>
+                      Parchment
+                    </span>
+                    <span className="text-[#C7A66B] mx-1">/</span>
+                    <span
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full border border-[#D4AF37]/50 transition-colors ${
+                        step === 2
+                          ? 'bg-crimson text-[#FDF7EC] shadow-sm'
+                          : 'bg-[#F1E2C5] text-[#8C6D46]'
+                      }`}
+                    >
+                      2
+                    </span>
+                    <span className={step === 2 ? 'text-crimson-dark' : 'text-[#8C6D46]'}>
+                      3D Ornament
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={onClose}
+                  aria-label="Close modal"
+                  className="p-2 rounded-full text-[#7C5A34] hover:text-crimson hover:bg-[#D4AF37]/15 transition-colors disabled:opacity-40"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
             {/* Error alert banner */}
             <AnimatePresence>
@@ -389,8 +396,8 @@ export function WishModal({
                               onClick={() => setFontStyle(font.id)}
                               className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-all ${
                                 active
-                                  ? 'bg-crimson text-snow border-crimson shadow-sm'
-                                  : 'bg-white text-stone-700 border-stone-200 hover:border-crimson/40 hover:text-crimson'
+                                  ? 'bg-crimson text-[#FDF7EC] border-[#D4AF37] shadow-sm'
+                                  : 'bg-[#FFFDF8] text-[#5C3D1E] border-[#D4AF37]/45 hover:border-crimson/45 hover:text-crimson'
                               }`}
                             >
                               {font.label}
@@ -520,14 +527,14 @@ export function WishModal({
 
                     {/* Step 1 Footer */}
                     <div className="flex items-center justify-between pt-2">
-                      <span className="text-xs text-stone-500">
+                      <span className="text-xs text-[#7C5A34]">
                         {remainingSlots.toLocaleString('en-US')} branch{remainingSlots === 1 ? '' : 'es'} still open
                       </span>
 
                       <button
                         type="button"
                         onClick={handleGoToStep2}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-crimson hover:bg-crimson-dark text-snow font-semibold text-sm shadow-lg shadow-crimson/25 transition-all active:scale-[0.98]"
+                        className="storybook-btn-crimson inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[#FDF7EC] font-semibold text-sm transition-all active:scale-[0.98]"
                       >
                         <span>Choose Your 3D Ornament</span>
                         <ArrowRight className="w-4 h-4" />
@@ -662,12 +669,12 @@ export function WishModal({
                     </div>
 
                     {/* Step 2 Footer Actions */}
-                    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-stone-200/80">
+                    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-[#D4AF37]/35">
                       <button
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => setStep(1)}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm transition-colors disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#D4AF37]/55 bg-[#F6E9D2] hover:bg-[#EFE0C2] text-[#5C3D1E] font-medium text-sm transition-colors disabled:opacity-50"
                       >
                         <ArrowLeft className="w-4 h-4" />
                         <span>Back to Parchment</span>
@@ -677,7 +684,7 @@ export function WishModal({
                         type="button"
                         disabled={isSubmitting}
                         onClick={handleFinalSubmit}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-crimson hover:bg-crimson-dark text-snow font-semibold text-sm shadow-lg shadow-crimson/30 transition-all active:scale-[0.98] disabled:opacity-70"
+                        className="storybook-btn-crimson inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-[#FDF7EC] font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-70"
                       >
                         {isSubmitting ? (
                           <>
@@ -695,6 +702,7 @@ export function WishModal({
                   </motion.div>
                 )}
               </AnimatePresence>
+            </div>
             </div>
           </motion.div>
         </motion.div>
